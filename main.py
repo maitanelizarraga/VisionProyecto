@@ -1,13 +1,13 @@
 import cv2 as cv
 import matplotlib.pyplot as plt
 
-from clasificadores import clasificador_todos
+from clasificadores import clasificador
 
 
 def main():
     print("=== PROYECTO: CLASIFICACIÓN DE HOJAS ===")
     print("Ejecutando los 3 clasificadores en orden...\n")
-    clasificador_todos()
+    clasificador()
     cv.destroyAllWindows()
     plt.close("all")
     print("\n=== FIN ===")
@@ -15,3 +15,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+    '''
+    clasificadores, caracteristicas y deteccion bordes
+    '''

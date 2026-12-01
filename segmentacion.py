@@ -2,22 +2,35 @@ import cv2 as cv
 import numpy as np
 import matplotlib.pyplot as plt
 
+#==============================================
+#AISLAMIENTO DE LA HOJA
+#==============================================
 
-def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bool = False):
+'''
+Con esta función se busca separar la imagen de la hoja del fondo para poder obtener
+la forma y el color sin interferencias.
+'''
+def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bool = False): 
+    #se redimensiona la imagen 256x256 para estandarizar
+    #filtro gaussiano para eliminar ruido fino
+    #escalad e grises
     img_res = cv.resize(img, tamano_base, interpolation=cv.INTER_AREA)
-    gauss = cv.GaussianBlur(img_res, (5, 5), 0)
-    gris = cv.cvtColor(gauss, cv.COLOR_BGR2GRAY)
+    gauss = cv.GaussianBlur(img_res, (5, 5), 0) 
+    gris = cv.cvtColor(gauss, cv.COLOR_BGR2GRAY) 
 
+    #otsu para imagen binaria
     _, umbral = cv.threshold(gris, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
-
+    #comprueba brillo de esquinas y si es blanco invierte los colores para que la hoja sea lo blanco y el fondo negro
     esquinas = [umbral[0, 0], umbral[0, -1], umbral[-1, 0], umbral[-1, -1]]
     if np.mean(esquinas) > 127:
         umbral = 255 - umbral
 
+    #rellena los pequeños huecos de la hoja
     kernel = cv.getStructuringElement(cv.MORPH_RECT, (3, 3))
     umbral_morf = cv.dilate(umbral, kernel, iterations=2)
     umbral_morf = cv.erode(umbral_morf, kernel, iterations=2)
 
+    #busca los contornos externos de la hoja seleccionando el de mayor area y lo dibuja en una masca negra (si no encuentra ninguno crea una mascara blanca de toda la imagen)
     contornos, _ = cv.findContours(umbral_morf, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     if len(contornos) == 0:
         mascara = np.ones(gris.shape, dtype=np.uint8) * 255

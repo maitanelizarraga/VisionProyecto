@@ -6,7 +6,7 @@ import numpy as np
 
 EXTENSIONES = ("*.jpg",)
 
-
+#leemos la imagen y avisa si no existe
 def cargar_imagen(ruta: str, flags=cv.IMREAD_COLOR) -> np.ndarray:
     imagen = cv.imread(ruta, flags)
     if imagen is None:
@@ -14,18 +14,30 @@ def cargar_imagen(ruta: str, flags=cv.IMREAD_COLOR) -> np.ndarray:
     return imagen
 
 
-# ---------------------------------------------------------------------------
-# TRANSFORMACIONES (todas presentes en union.py)
-# ---------------------------------------------------------------------------
-def exponentialTransformation(img, c, gamma):
+
+
+
+
+#==============================================
+#TRANSFORMADORES
+#==============================================
+
+'''
+Hacemos modificaciones en las imagenes originales para ampliar el numero de datos 
+con el que trabajar y la calidad que tienen, buscando así un mejor entrenamiento 
+en el modelo y, por ende, mejores predicciones incluso con peores calidades.
+'''
+
+#para aclarar u oscurecer la imagen
+def exponentialTransformation(img, c, gamma): 
     temp = c * np.power(img / 255.0, gamma)
     return np.clip(temp * 255.0, 0, 255).astype(np.uint8)
 
-
+#para el contraste y el brillo de forma lineal
 def generalTransformation(img, alfa, beta):
     return np.clip(alfa * (img.astype(np.float32) - 128) + 128 + beta, 0, 255).astype(np.uint8)
 
-
+#para rotar y desplazar la imagen según los parametros
 def affineTransformation(img, rot_angle, tras_x=0, tras_y=0):
     rows, cols = img.shape[:2]
     M = cv.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), rot_angle, 1)
@@ -33,44 +45,54 @@ def affineTransformation(img, rot_angle, tras_x=0, tras_y=0):
     M[1, 2] = tras_y
     return cv.warpAffine(img, M, (cols, rows))
 
-
+#suavizan la imagen para simular desenfoque o ruido
 def filtro_gaussiano(img):
     return cv.GaussianBlur(img, (5, 5), 0)
-
 
 def filtro_mediana(img):
     return cv.medianBlur(img, 5)
 
-
+#kernel de convolución para remarcar bordes y detalles
 def filtro_sharpen(img):
     kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]])
     return cv.filter2D(img, -1, kernel)
 
-
+#añade ruido aleatorio con distribución normal
 def anadir_ruido_gaussiano(img, media=0, sigma=15):
     ruido = np.random.normal(media, sigma, img.shape).astype(np.float32)
     return np.clip(img.astype(np.float32) + ruido, 0, 255).astype(np.uint8)
 
-
+#invierte la imagen horizontal
 def espejo_horizontal(img):
     return cv.flip(img, 1)
 
 
-# ---------------------------------------------------------------------------
-# AUMENTO DE DATOS EN MEMORIA (solo train)
-# ---------------------------------------------------------------------------
+
+
+
+
+
+#==============================================
+#AUMENTO DE DATOS PARA EL TRAIN
+#==============================================
+
+'''
+Con una imagen, genera 13 variaciones más con las transformaciones
+de más arriba para ampliar el numero de datos y la calidad de las 
+imagenes con las que se va a trabajar.
+'''
 def aumentar_datos_train(img: np.ndarray) -> list:
     return [
         img,
-        affineTransformation(img, 45.0, 0, 0),
-        affineTransformation(img, -45.0, 0, 0),
-        affineTransformation(img, 15.0, 20, 0),
-        affineTransformation(img, -15.0, -20, 10),
-        exponentialTransformation(img, 1.0, 0.5),
-        exponentialTransformation(img, 1.0, 2.0),
-        exponentialTransformation(img, 1.0, 0.7),
-        generalTransformation(img, 1.5, 0),
-        generalTransformation(img, 0.7, 30),
+        affineTransformation(img, 45.0, 0, 0), #se gira 45º
+        affineTransformation(img, -45.0, 0, 0), #se gira -45º
+        affineTransformation(img, 15.0, 20, 0), #se gira 15º
+        affineTransformation(img, -15.0, -20, 10), #se gira -15º
+        exponentialTransformation(img, 1.0, 0.5), #se aclara mucho
+        exponentialTransformation(img, 1.0, 2.0), #se oscurece mucho
+        exponentialTransformation(img, 1.0, 0.7), #se aclara suave
+        generalTransformation(img, 1.5, 0), #aumenta el contraste
+        generalTransformation(img, 0.7, 30), #reduce el contraste
         filtro_gaussiano(img),
         filtro_sharpen(img),
         anadir_ruido_gaussiano(img),
@@ -78,9 +100,23 @@ def aumentar_datos_train(img: np.ndarray) -> list:
     ]
 
 
-# ---------------------------------------------------------------------------
-# VISUALIZACIÓN DEL AUMENTO
-# ---------------------------------------------------------------------------
+
+
+
+
+
+
+
+#==============================================
+#VISUALIZACIONES MODIFICACIONES
+#==============================================
+
+'''
+Se genera una cuadricula de 3x5 en la que aparecen las 
+14 imagenes diferentes (la original + 13 variaciones de ella)
+con una imagen de muestra.
+'''
+
 def mostrar_ejemplos_aumento(ruta_imagen: str, titulo: str = "Ejemplos de aumento"):
     import matplotlib.pyplot as plt
 
@@ -120,9 +156,20 @@ def mostrar_ejemplos_aumento(ruta_imagen: str, titulo: str = "Ejemplos de aument
     plt.show()
 
 
-# ---------------------------------------------------------------------------
-# CARGA DEL DATASET
-# ---------------------------------------------------------------------------
+
+
+
+
+#==============================================
+#CARGAR LAS IMAGENED DE HOJAS
+#==============================================
+
+'''
+Recorre las carpetas con las imagenes para cargarlas, teniendo en cuenta
+si esta especificado que las subclases son necesarias o no para etiquetarlas
+correctamente.
+'''
+
 def cargar_dataset(ruta_dataset: str = "dataset", clases_filtro: list = None, usar_subtipos: bool = False):
     registros = []
     if not os.path.isdir(ruta_dataset):

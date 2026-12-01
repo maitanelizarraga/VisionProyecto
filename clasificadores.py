@@ -12,6 +12,7 @@ from dataset_loader import (
     cargar_dataset, cargar_imagen, aumentar_datos_train, mostrar_ejemplos_aumento
 )
 from caracteristicas import extraer_caracteristicas
+from segmentacion import segmentar_hoja
 
 
 # Acumulador global para la tabla resumen final
@@ -138,11 +139,15 @@ def mostrar_tabla_comparativa(nombre_exp, sin_aug, con_aug):
     plt.show()
 
 
+#==============================================
+#EXPERIMENTO
+#==============================================
 def ejecutar_experimento(nombre, clases_filtro=None, usar_subtipos=False):
     print("\n" + "=" * 75)
     print(f" {nombre}")
     print("=" * 75)
 
+    # se cargan las imágenes teniendo en cuenta si es necesario identificar los subtipos o no y se comprueba que todo esta correctamente cargado
     registros = cargar_dataset("dataset", clases_filtro, usar_subtipos)
     if len(registros) == 0:
         print("[AVISO] No se encontraron imágenes.")
@@ -161,15 +166,23 @@ def ejecutar_experimento(nombre, clases_filtro=None, usar_subtipos=False):
     rutas = [r for r, _ in registros]
     etiquetas = np.array([mapa[e] for _, e in registros], dtype=np.int32)
 
+    # Muestra segmentación y aumento de datos para 1 hoja de cada tipo/clase
+    # Muestra en el orden real: 1) Aumento de datos -> 2) Segmentación (1 hoja por clase)
     ejemplos_vistos = set()
     for ruta, etq in registros:
         if etq in ejemplos_vistos:
             continue
         ejemplos_vistos.add(etq)
-        mostrar_ejemplos_aumento(ruta, titulo=f"Aumento — clase '{etq}' — {nombre}")
-        if len(ejemplos_vistos) >= 2:
-            break
 
+        # 1) Primero muestra las transformaciones (aumento de datos)
+        mostrar_ejemplos_aumento(ruta, titulo=f"1. Aumento — clase '{etq}' — {nombre}")
+
+        # 2) Después muestra la segmentación
+        img_ejemplo = cargar_imagen(ruta)
+        if img_ejemplo is not None:
+            segmentar_hoja(img_ejemplo, mostrar=True, titulo=f"2. Segmentación — clase '{etq}' — {nombre}")
+
+            
     rutas_train, rutas_test, y_train_raw, y_test_raw = train_test_split(
         rutas, etiquetas, test_size=0.30, random_state=42, stratify=etiquetas
     )
@@ -313,6 +326,15 @@ def ejecutar_experimento(nombre, clases_filtro=None, usar_subtipos=False):
         plt.show()
 
 
+#==============================================
+#CLASIFICADORES
+#==============================================
+
+'''
+Ejecutamos por separado cada clasificación por si se quiere comentar alguna de ellas y así poder ver
+individualmente alguno de los casos
+'''
+#CARACTERÍSTICAS NECESARIAS: nombre del calsificador, que clases vamos a usar, si usamos los subtipos o no
 def clasificador_1():
     ejecutar_experimento("CLASIFICADOR 1: Hojas muy diferentes",
                          ["aesculus", "amelanchier", "chamaecyparis"], False)
@@ -328,6 +350,17 @@ def clasificador_3():
                          ["chamaecyparis"], True)
 
 
+
+
+
+#==============================================
+#CLASIFICADORES
+#==============================================
+
+'''
+Ejecutamos por separado cada clasificación por si se quiere comentar alguna de ellas y así poder ver
+individualmente alguno de los casos
+'''
 def resumen_final():
     """Tabla-resumen global con los 3 experimentos."""
     if not RESUMEN_GLOBAL:
@@ -367,7 +400,12 @@ def resumen_final():
     plt.show()
 
 
-def clasificador_todos():
+
+
+
+
+
+def clasificador():
     clasificador_1()
     clasificador_2()
     clasificador_3()

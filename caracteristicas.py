@@ -3,7 +3,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 from segmentacion import segmentar_hoja
 
+#==============================================
+#EXTRACCIÓN DE VECTORES
+#==============================================
 
+'''
+Con estas funciones se pasa de tener una hoja segmentada en un vector
+de 65 características para que los modelos lo entiendan.
+'''
 def calculateBrightnessContrast(img: np.ndarray) -> tuple:
     img_gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
     return np.mean(img_gray), np.std(img_gray)
