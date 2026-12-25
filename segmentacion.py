@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 Con esta función se busca separar la imagen de la hoja del fondo para poder obtener
 la forma y el color sin interferencias.
 '''
-def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bool = False): 
+def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bool = False, titulo: str = "Pipeline de segmentación de hoja"): 
     #se redimensiona la imagen 256x256 para estandarizar
     #filtro gaussiano para eliminar ruido fino
     #escalad e grises
@@ -42,7 +42,7 @@ def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bo
         cv.drawContours(mascara, [cnt], -1, 255, -1)
 
     if mostrar:
-        # ---- VISUALIZACIÓN DEL PIPELINE DE SEGMENTACIÓN ----
+        # VISUALIZACIÓN DEL PIPELINE DE SEGMENTACIÓN
         etapas = [
             (cv.cvtColor(img_res, cv.COLOR_BGR2RGB), "1. Original (resized)"),
             (cv.cvtColor(gauss, cv.COLOR_BGR2RGB), "2. GaussianBlur 5x5"),
@@ -56,7 +56,7 @@ def segmentar_hoja(img: np.ndarray, tamano_base: tuple = (256, 256), mostrar: bo
             ax.imshow(im, cmap="gray" if len(im.shape) == 2 else None)
             ax.set_title(tit)
             ax.axis("off")
-        plt.suptitle("Pipeline de segmentación de hoja")
+        plt.suptitle(titulo)
         plt.tight_layout()
         plt.show()
 

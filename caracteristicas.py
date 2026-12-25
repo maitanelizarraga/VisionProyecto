@@ -19,7 +19,7 @@ def calculateBrightnessContrast(img: np.ndarray) -> tuple:
 def extraer_caracteristicas(img: np.ndarray, mostrar: bool = False):
     img_res, gris, mascara, c = segmentar_hoja(img)
 
-    # --- 1. GEOMETRÍA Y MOMENTOS ---
+    # GEOMETRÍA Y MOMENTOS
     M = cv.moments(c)
     cx = (M['m10'] / M['m00']) if M['m00'] != 0 else 0.0
     cy = (M['m01'] / M['m00']) if M['m00'] != 0 else 0.0
@@ -30,7 +30,7 @@ def extraer_caracteristicas(img: np.ndarray, mostrar: bool = False):
     hu = cv.HuMoments(M).flatten()
     hu_log = -np.sign(hu) * np.log10(np.abs(hu) + 1e-12)
 
-    # --- 2. BRILLO, CONTRASTE E HISTOGRAMAS RGB ---
+    # BRILLO, CONTRASTE E HISTOGRAMAS RGB
     img_enmascarada = cv.bitwise_and(img_res, img_res, mask=mascara)
     brillo, contraste = calculateBrightnessContrast(img_enmascarada)
 
@@ -39,7 +39,7 @@ def extraer_caracteristicas(img: np.ndarray, mostrar: bool = False):
     hist_g = cv.calcHist([g], [0], mascara, [16], [0, 256]).flatten() / area
     hist_r = cv.calcHist([r], [0], mascara, [16], [0, 256]).flatten() / area
 
-    # --- 3. BORDES SOBEL Y CANNY ---
+    # BORDES SOBEL Y CANNY
     sx = cv.convertScaleAbs(cv.Sobel(gris, cv.CV_64F, 1, 0, ksize=3))
     sy = cv.convertScaleAbs(cv.Sobel(gris, cv.CV_64F, 0, 1, ksize=3))
     sobel_total = cv.addWeighted(sx, 0.5, sy, 0.5, 0)
@@ -50,7 +50,7 @@ def extraer_caracteristicas(img: np.ndarray, mostrar: bool = False):
     canny_hoja = cv.bitwise_and(canny_medio, canny_medio, mask=mascara)
     densidad_canny = np.sum(canny_hoja > 0) / area
 
-    # --- 4. PUNTOS CLAVE ORB ---
+    # PUNTOS CLAVE ORB
     orb = cv.ORB_create()
     puntos_orb, _ = orb.detectAndCompute(gris, mascara)
     num_puntos_orb = float(len(puntos_orb)) / area
@@ -70,7 +70,7 @@ def extraer_caracteristicas(img: np.ndarray, mostrar: bool = False):
     cv.circle(img_geom, (int(cx), int(cy)), 4, (0, 0, 255), -1)
 
     if mostrar:
-        # ---- VISUALIZACIÓN DE CARACTERÍSTICAS ----
+        # VISUALIZACIÓN DE CARACTERÍSTICAS
         fig = plt.figure(figsize=(16, 10))
 
         # Fila 1: imagen, máscara, contorno+centroide

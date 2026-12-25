@@ -106,17 +106,11 @@ def aumentar_datos_train(img: np.ndarray) -> list:
 
 
 
-
 #==============================================
-#VISUALIZACIONES MODIFICACIONES
+# VISUALIZACIONES MODIFICACIONES
 #==============================================
 
-'''
-Se genera una cuadricula de 3x5 en la que aparecen las 
-14 imagenes diferentes (la original + 13 variaciones de ella)
-con una imagen de muestra.
-'''
-
+# foto, genera 14 versiones y las enseña
 def mostrar_ejemplos_aumento(ruta_imagen: str, titulo: str = "Ejemplos de aumento"):
     import matplotlib.pyplot as plt
 
@@ -137,17 +131,20 @@ def mostrar_ejemplos_aumento(ruta_imagen: str, titulo: str = "Ejemplos de aument
         "Espejo horizontal",
     ]
 
+    #calc num filas para repartir las 14 fotos en 5 columnas
     n = len(variaciones)
     cols = 5
     filas = (n + cols - 1) // cols
     fig, axes = plt.subplots(filas, cols, figsize=(3 * cols, 3 * filas))
     axes = axes.ravel()
 
+    #foto en su casilla con su nombre (pasando de BGR a RGB para que no salgan colores raros)
     for i, (im, etq) in enumerate(zip(variaciones, etiquetas)):
         axes[i].imshow(cv.cvtColor(im, cv.COLOR_BGR2RGB))
         axes[i].set_title(etq, fontsize=9)
         axes[i].axis("off")
 
+    #esconde el último hueco vacío para que no salga un recuadro en blanco
     for j in range(n, len(axes)):
         axes[j].axis("off")
 
@@ -156,20 +153,11 @@ def mostrar_ejemplos_aumento(ruta_imagen: str, titulo: str = "Ejemplos de aument
     plt.show()
 
 
-
-
-
-
 #==============================================
-#CARGAR LAS IMAGENED DE HOJAS
+# CARGAR LAS IMÁGENES DE HOJAS
 #==============================================
 
-'''
-Recorre las carpetas con las imagenes para cargarlas, teniendo en cuenta
-si esta especificado que las subclases son necesarias o no para etiquetarlas
-correctamente.
-'''
-
+#busca todas las fotos del dataset y devuelve una lista de parejas
 def cargar_dataset(ruta_dataset: str = "dataset", clases_filtro: list = None, usar_subtipos: bool = False):
     registros = []
     if not os.path.isdir(ruta_dataset):
@@ -182,12 +170,14 @@ def cargar_dataset(ruta_dataset: str = "dataset", clases_filtro: list = None, us
     ])
 
     for carpeta in carpetas:
+        # si nos piden solo algunas clases concretas, nos saltamos las demás carpetas
         if clases_filtro is not None and carpeta.lower() not in [c.lower() for c in clases_filtro]:
             continue
 
         ruta_clase = os.path.join(ruta_dataset, carpeta)
 
         if not usar_subtipos:
+            # Modo normal: recoge todas las .jpg dentro de la clase y les pone el nombre de la carpeta principal
             archivos = []
             for ext in EXTENSIONES:
                 archivos.extend(glob.glob(os.path.join(ruta_clase, "**", ext), recursive=True))
@@ -195,6 +185,7 @@ def cargar_dataset(ruta_dataset: str = "dataset", clases_filtro: list = None, us
                 if os.path.isfile(ruta):
                     registros.append((ruta, carpeta))
         else:
+            # Modo subtipos: baja un nivel más y etiqueta cada foto con el nombre de su subcarpeta
             subcarpetas = sorted([
                 sd for sd in os.listdir(ruta_clase)
                 if os.path.isdir(os.path.join(ruta_clase, sd))
